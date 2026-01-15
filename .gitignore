@@ -1,0 +1,10 @@
+.codesight
+.vs/
+DistributedOrderProcessingSystem/bin/
+DistributedOrderProcessingSystem/obj/
+OrderService/bin/
+OrderService/obj/
+OrderService/Migrations/
+InventoryService/bin/
+InventoryService/obj/
+InventoryService/Migrations/
