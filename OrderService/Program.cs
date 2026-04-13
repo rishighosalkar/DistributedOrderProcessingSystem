@@ -1,15 +1,32 @@
+using Microsoft.EntityFrameworkCore;
+using OrderService.Consumers;
+using OrderService.Domain;
+using OrderService.IdempotencyStore;
+using SharedContracts.Messaging;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Database - InMemory for dev, swap to PostgreSQL via config
+builder.Services.AddDbContext<OrderDbContext>(opt =>
+    opt.UseInMemoryDatabase("OrdersDb"));
+
+// Idempotency
+builder.Services.AddSingleton<IIdempotencyService, InMemoryIdempotencyService>();
+
+// Event bus - singleton shared between publisher and consumer
+var eventBus = new InMemoryEventBus();
+builder.Services.AddSingleton<IEventPublisher>(eventBus);
+builder.Services.AddSingleton<IEventConsumer>(eventBus);
+
+// Saga orchestrator
+builder.Services.AddHostedService<OrderSagaOrchestrator>();
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -17,9 +34,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();

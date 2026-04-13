@@ -1,15 +1,28 @@
+using InventoryService.Consumers;
+using InventoryService.Domain;
+using InventoryService.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using SharedContracts.Messaging;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.AddDbContext<InventoryDbContext>(opt =>
+    opt.UseInMemoryDatabase("InventoryDb"));
+
+builder.Services.AddScoped<IInventoryReservationService, InventoryReservationService>();
+
+var eventBus = new InMemoryEventBus();
+builder.Services.AddSingleton<IEventPublisher>(eventBus);
+builder.Services.AddSingleton<IEventConsumer>(eventBus);
+
+builder.Services.AddHostedService<InventoryEventConsumer>();
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -17,9 +30,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
